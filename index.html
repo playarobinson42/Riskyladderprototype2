@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Risk Ladder Prototype</title>
+
+<style>
+
+body{
+    background:#050b1a;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+    padding:20px;
+}
+
+#multiplier{
+    font-size:72px;
+    color:#00aaff;
+    margin:30px;
+    transition:0.3s;
+}
+
+/* Ladder */
+
+.ladder{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin:30px;
+}
+
+.rung{
+    width:65px;
+    height:65px;
+    background:#002b55;
+    color:#ffcc00;
+    border-radius:14px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+    transition:0.3s;
+}
+
+.rung.active{
+    background:#ff8800;
+    color:black;
+}
+
+/* Controls */
+
+input, button{
+    padding:14px;
+    font-size:18px;
+    border-radius:12px;
+    border:none;
+    margin:8px;
+}
+
+button{
+    background:#ff8800;
+    color:black;
+    cursor:pointer;
+}
+
+#message{
+    font-size:22px;
+    margin-top:25px;
+    min-height:40px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h2>⚡ Risk Ladder Prototype</h2>
+
+Bet Amount:
+<input id="betInput" type="number" value="1" min="1">
+
+<div id="multiplier">1.00x</div>
+
+<button onclick="placeBet()">BET / CONTINUE</button>
+<button onclick="cashout()">CASHOUT</button>
+<button onclick="showRTP()">RTP TRACKER</button>
+
+<div class="ladder" id="ladder"></div>
+
+<div id="message"></div>
+
+<script>
+
+/* Game State */
+
+let rung=0;
+let multiplier=1;
+let playing=false;
+
+let totalBet=0;
+let totalPayout=0;
+
+/* Ladder Create */
+
+const ladder=document.getElementById("ladder");
+
+for(let i=1;i<=10;i++){
+    let box=document.createElement("div");
+    box.className="rung";
+    box.innerText=i;
+    ladder.appendChild(box);
+}
+
+/* Bet Button */
+
+function placeBet(){
+
+    let bet=parseFloat(document.getElementById("betInput").value);
+
+    if(!playing){
+        resetGame();
+        playing=true;
+        totalBet+=bet;
+    }
+
+    progressLadder();
+}
+
+/* Ladder Progress */
+
+function progressLadder(){
+
+    if(rung>=10){
+        triggerStorm();
+        return;
+    }
+
+    rung++;
+
+    updateVisual();
+
+    /* Random multiplier rolling inside rung */
+    let rungGrowth = 1.10 + Math.random()*0.18;
+    multiplier *= rungGrowth;
+
+    document.getElementById("multiplier").innerText=
+        multiplier.toFixed(2)+"x";
+
+    /* Survival curve */
+    let survivalChance = 0.93-(rung*0.01);
+
+    if(Math.random()>survivalChance){
+        document.getElementById("message").innerText="❌ Ladder Failed";
+        endGame();
+    }
+}
+
+/* Cashout */
+
+function cashout(){
+
+    if(!playing) return;
+
+    let bet=parseFloat(document.getElementById("betInput").value);
+
+    totalPayout+=multiplier*bet;
+
+    document.getElementById("message").innerText=
+        "💰 Cashout "+multiplier.toFixed(2)+"x";
+
+    endGame();
+}
+
+/* Storm Phase */
+
+function triggerStorm(){
+
+    document.getElementById("message").innerText=
+        "🌩 Eye of Storm Apex Phase";
+
+    setTimeout(()=>{
+
+        if(Math.random()<0.08){
+
+            if(Math.random()<0.02){
+                multiplier*=3.5;
+                document.getElementById("message").innerText=
+                    "👁 Eye of Storm JACKPOT!";
+            }
+            else{
+                multiplier*=1.6;
+                document.getElementById("message").innerText=
+                    "⚡ Storm Surge Bonus";
+            }
+
+            document.getElementById("multiplier").innerText=
+                multiplier.toFixed(2)+"x";
+        }
+        else{
+            document.getElementById("message").innerText=
+                "🌫 Storm Missed";
+        }
+
+    },1200);
+}
+
+/* RTP Tracker */
+
+function showRTP(){
+
+    if(totalBet===0){
+        alert("Play rounds first");
+        return;
+    }
+
+    let rtp=(totalPayout/totalBet)*100;
+
+    alert("Estimated RTP: "+rtp.toFixed(2)+"%");
+}
+
+/* Visual Update */
+
+function updateVisual(){
+
+    for(let i=0;i<10;i++){
+        ladder.children[i].classList.remove("active");
+    }
+
+    ladder.children[rung-1].classList.add("active");
+}
+
+/* End Game */
+
+function endGame(){
+    playing=false;
+}
+
+/* Reset Game */
+
+function resetGame(){
+
+    rung=0;
+    multiplier=1;
+
+    document.getElementById("multiplier").innerText="1.00x";
+    document.getElementById("message").innerText="";
+
+    for(let i=0;i<10;i++){
+        ladder.children[i].classList.remove("active");
+    }
+}
+
+</script>
+
+</body>
+</html>
